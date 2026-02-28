@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tres en Raya</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #2a2a3a;
+    --x-color: #ff4d6d;
+    --o-color: #4cc9f0;
+    --x-glow: rgba(255,77,109,0.4);
+    --o-glow: rgba(76,201,240,0.4);
+    --text: #e0e0f0;
+    --muted: #555570;
+    --accent: #f8c307;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(255,77,109,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(76,201,240,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.2rem;
+    background: linear-gradient(135deg, var(--x-color), var(--o-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  /* MODE SELECTOR */
+  .mode-selector {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px;
+  }
+
+  .mode-btn {
+    padding: 0.4rem 1.2rem;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  .player-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .player-indicator .symbol {
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: all 0.3s;
+  }
+
+  .player-indicator .symbol.x { color: var(--x-color); }
+  .player-indicator .symbol.o { color: var(--o-color); }
+
+  .turn-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .phase-badge {
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+  }
+
+  .phase-place { background: rgba(248,195,7,0.15); color: var(--accent); border: 1px solid rgba(248,195,7,0.3); }
+  .phase-move { background: rgba(76,201,240,0.1); color: var(--o-color); border: 1px solid rgba(76,201,240,0.3); }
+
+  /* PIECE COUNTS */
+  .pieces-row {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .piece-count {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .piece-count span { font-weight: 700; }
+  .piece-count.x span { color: var(--x-color); }
+  .piece-count.o span { color: var(--o-color); }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .cell {
+    width: clamp(90px, 22vw, 110px);
+    height: clamp(90px, 22vw, 110px);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-family: 'Bebas Neue', cursive;
+    font-size: 3.5rem;
+    transition: background 0.15s, transform 0.1s;
+    position: relative;
+    user-select: none;
+  }
+
+  .cell:hover:not(.no-hover) {
+    background: #1a1a26;
+  }
+
+  .cell.selected {
+    background: #1e1e2e;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    z-index: 1;
+  }
+
+  .cell.can-move {
+    background: #161622;
+    cursor: pointer;
+  }
+
+  .cell.can-move::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(248,195,7,0.06);
+    pointer-events: none;
+  }
+
+  .cell .piece {
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    line-height: 1;
+  }
+
+  .cell .piece.x {
+    color: var(--x-color);
+    text-shadow: 0 0 20px var(--x-glow);
+  }
+
+  .cell .piece.o {
+    color: var(--o-color);
+    text-shadow: 0 0 20px var(--o-glow);
+  }
+
+  .cell .piece.ghost {
+    opacity: 0.25;
+    font-size: 2rem;
+  }
+
+  .cell.winning .piece {
+    animation: win-pulse 0.6s ease infinite alternate;
+  }
+
+  @keyframes win-pulse {
+    from { text-shadow: 0 0 10px currentColor; }
+    to { text-shadow: 0 0 40px currentColor, 0 0 80px currentColor; }
+  }
+
+  @keyframes drop-in {
+    from { transform: scale(0) rotate(-10deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .piece.new {
+    animation: drop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .overlay.show { display: flex; }
+
+  .overlay h2 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 3.5rem;
+    letter-spacing: 0.2em;
+  }
+
+  .overlay h2.x { color: var(--x-color); text-shadow: 0 0 40px var(--x-glow); }
+  .overlay h2.o { color: var(--o-color); text-shadow: 0 0 40px var(--o-glow); }
+  .overlay h2.draw { color: var(--accent); }
+
+  .overlay p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .btn {
+    padding: 0.7rem 2rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .btn:hover {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+
+  /* SCORE */
+  .scores {
+    display: flex;
+    gap: 2rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .score-item span { font-weight: 700; font-size: 1rem; }
+  .score-item.x span { color: var(--x-color); }
+  .score-item.o span { color: var(--o-color); }
+  .score-item.draw span { color: var(--accent); }
+
+  .hint {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.6;
+    opacity: 0.7;
+  }
+
+  .bot-thinking {
+    display: none;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: blink 0.8s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<h1>TRES EN RAYA</h1>
+<p class="subtitle">con recolocación de piezas</p>
+
+<div class="mode-selector">
+  <button class="mode-btn active" onclick="setMode('pvp')">👥 2 Jugadores</button>
+  <button class="mode-btn" onclick="setMode('bot')">🤖 vs Bot</button>
+</div>
+
+<div class="wrapper">
+  <div class="status-bar">
+    <div class="player-indicator">
+      <span class="symbol x" id="sym-x">X</span>
+      <span id="name-x">Jugador 1</span>
+    </div>
+    <div style="text-align:center">
+      <div class="turn-label" id="turn-label">Turno</div>
+      <div class="phase-badge phase-place" id="phase-badge">Colocar</div>
+    </div>
+    <div class="player-indicator" style="flex-direction:row-reverse">
+      <span class="symbol o" id="sym-o">O</span>
+      <span id="name-o">Jugador 2</span>
+    </div>
+  </div>
+
+  <div class="pieces-row">
+    <div class="piece-count x">Piezas X: <span id="count-x">3</span>/3</div>
+    <div class="piece-count o">Piezas O: <span id="count-o">3</span>/3</div>
+  </div>
+
+  <p class="bot-thinking" id="bot-thinking">⚙ Bot pensando...</p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="hint" id="hint-text">
+    Coloca tus 3 piezas. Cuando tengas todas en el tablero, puedes moverlas.
+  </div>
+
+  <div class="scores">
+    <div class="score-item x">X <span id="score-x">0</span></div>
+    <div class="score-item draw">= <span id="score-draw">0</span></div>
+    <div class="score-item o">O <span id="score-o">0</span></div>
+  </div>
+
+  <button class="btn" onclick="resetGame()">Nueva Partida</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <h2 id="overlay-title"></h2>
+  <p id="overlay-sub"></p>
+  <button class="btn" onclick="resetGame(); document.getElementById('overlay').classList.remove('show')">Jugar de nuevo</button>
+</div>
+
+<script>
+const MAX_PIECES = 3;
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+let board = Array(9).fill(null);
+let turn = 'x'; // 'x' or 'o'
+let placed = {x: 0, o: 0};
+let selected = null; // index of selected piece in move phase
+let gameOver = false;
+let mode = 'pvp'; // 'pvp' or 'bot'
+let scores = {x: 0, o: 0, draw: 0};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', (i===0 && m==='pvp') || (i===1 && m==='bot')));
+  document.getElementById('name-o').textContent = m === 'bot' ? 'Bot' : 'Jugador 2';
+  resetGame();
+}
+
+function isPlacingPhase(player) {
+  return placed[player] < MAX_PIECES;
+}
+
+function currentPhase() {
+  return isPlacingPhase(turn) ? 'place' : 'move';
+}
+
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  board.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (v ? '' : ' no-piece');
+    cell.dataset.i = i;
+
+    if (v) {
+      const p = document.createElement('span');
+      p.className = `piece ${v}`;
+      p.textContent = v.toUpperCase();
+      cell.appendChild(p);
+    }
+
+    cell.addEventListener('click', () => onCellClick(i));
+    grid.appendChild(cell);
+  });
+  updateHighlights();
+  updateUI();
+}
+
+function updateHighlights() {
+  const cells = document.querySelectorAll('.cell');
+  cells.forEach((cell, i) => {
+    cell.classList.remove('selected', 'can-move', 'no-hover');
+    if (gameOver) { cell.classList.add('no-hover'); return; }
+
+    const phase = currentPhase();
+    if (selected !== null) {
+      if (i === selected) { cell.classList.add('selected'); }
+      else if (!board[i]) { cell.classList.add('can-move'); }
+    } else if (phase === 'move' && board[i] === turn) {
+      cell.classList.add('can-move');
+    } else if (phase === 'place' && !board[i]) {
+      cell.classList.add('can-move');
+    }
+  });
+}
+
+function updateUI() {
+  const phase = currentPhase();
+  document.getElementById('count-x').textContent = placed.x;
+  document.getElementById('count-o').textContent = placed.o;
+  document.getElementById('turn-label').textContent = `Turno: ${turn.toUpperCase()}`;
+
+  const badge = document.getElementById('phase-badge');
+  if (isPlacingPhase(turn)) {
+    badge.textContent = 'Colocar';
+    badge.className = 'phase-badge phase-place';
+    document.getElementById('hint-text').textContent = `${turn.toUpperCase()} coloca una pieza (${MAX_PIECES - placed[turn]} restantes)`;
+  } else {
+    badge.textContent = 'Mover';
+    badge.className = 'phase-badge phase-move';
+    document.getElementById('hint-text').textContent = selected !== null
+      ? 'Ahora elige dónde mover la pieza seleccionada.'
+      : `${turn.toUpperCase()} selecciona una pieza para moverla.`;
+  }
+}
+
+function onCellClick(i) {
+  if (gameOver) return;
+  if (mode === 'bot' && turn === 'o') return;
+
+  handleMove(i);
+}
+
+function handleMove(i) {
+  const phase = currentPhase();
+
+  if (phase === 'place') {
+    if (board[i] !== null) return;
+    placePiece(i);
+  } else {
+    // Move phase
+    if (selected === null) {
+      if (board[i] === turn) {
+        selected = i;
+        updateHighlights();
+        updateUI();
+      }
+    } else {
+      if (i === selected) {
+        selected = null;
+        updateHighlights();
+        updateUI();
+        return;
+      }
+      if (board[i] !== null) {
+        if (board[i] === turn) {
+          selected = i;
+          updateHighlights();
+          updateUI();
+        }
+        return;
+      }
+      // Move piece
+      board[i] = board[selected];
+      board[selected] = null;
+      selected = null;
+      animateCell(i);
+      checkWin();
+      swapTurn();
+    }
+  }
+}
+
+function placePiece(i) {
+  board[i] = turn;
+  placed[turn]++;
+  animateCell(i);
+  checkWin();
+  swapTurn();
+}
+
+function animateCell(i) {
+  buildGrid();
+  const cell = document.querySelectorAll('.cell')[i];
+  const piece = cell.querySelector('.piece');
+  if (piece) piece.classList.add('new');
+}
+
+function swapTurn() {
+  if (gameOver) return;
+  turn = turn === 'x' ? 'o' : 'x';
+  selected = null;
+  updateHighlights();
+  updateUI();
+  if (mode === 'bot' && turn === 'o' && !gameOver) {
+    document.getElementById('bot-thinking').style.display = 'block';
+    setTimeout(botMove, 600);
+  }
+}
+
+function checkWin() {
+  for (const [a,b,c] of WINS) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      markWin([a,b,c]);
+      endGame(turn);
+      return;
+    }
+  }
+}
+
+function markWin(indices) {
+  buildGrid();
+  const cells = document.querySelectorAll('.cell');
+  indices.forEach(i => cells[i].classList.add('winning'));
+}
+
+function endGame(winner) {
+  gameOver = true;
+  scores[winner]++;
+  document.getElementById(`score-${winner}`).textContent = scores[winner];
+
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('overlay-title');
+  const sub = document.getElementById('overlay-sub');
+
+  const names = { x: 'Jugador 1', o: mode === 'bot' ? 'Bot' : 'Jugador 2' };
+
+  title.textContent = `¡Gana ${winner.toUpperCase()}!`;
+  title.className = winner;
+  sub.textContent = `${names[winner]} ha ganado la partida`;
+  overlay.classList.add('show');
+}
+
+function resetGame() {
+  board = Array(9).fill(null);
+  placed = {x: 0, o: 0};
+  turn = 'x';
+  selected = null;
+  gameOver = false;
+  document.getElementById('bot-thinking').style.display = 'none';
+  buildGrid();
+}
+
+// ===== BOT AI =====
+function botMove() {
+  document.getElementById('bot-thinking').style.display = 'none';
+  if (gameOver) return;
+
+  const phase = currentPhase();
+
+  if (phase === 'place') {
+    const move = getBotPlaceMove();
+    placePiece(move);
+  } else {
+    const [from, to] = getBotMovePhase();
+    board[to] = board[from];
+    board[from] = null;
+    selected = null;
+    animateCell(to);
+    checkWin();
+    swapTurn();
+  }
+}
+
+function getBotPlaceMove() {
+  // Try to win
+  for (let i = 0; i < 9; i++) {
+    if (!board[i]) {
+      board[i] = 'o';
+      if (checkWinFor('o')) { board[i] = null; return i; }
+      board[i] = null;
+    }
+  }
+  // Block X
+  for (let i = 0; i < 9; i++) {
+    if (!board[i]) {
+      board[i] = 'x';
+      if (checkWinFor('x')) { board[i] = null; return i; }
+      board[i] = null;
+    }
+  }
+  // Center
+  if (!board[4]) return 4;
+  // Random
+  const empty = board.map((v,i) => v === null ? i : -1).filter(i => i >= 0);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function getBotMovePhase() {
+  const myPieces = board.map((v,i) => v === 'o' ? i : -1).filter(i => i >= 0);
+  const empty = board.map((v,i) => v === null ? i : -1).filter(i => i >= 0);
+
+  // Try to win by moving
+  for (const from of myPieces) {
+    for (const to of empty) {
+      board[to] = 'o'; board[from] = null;
+      if (checkWinFor('o')) { board[to] = null; board[from] = 'o'; return [from, to]; }
+      board[to] = null; board[from] = 'o';
+    }
+  }
+  // Block X
+  const xPieces = board.map((v,i) => v === 'x' ? i : -1).filter(i => i >= 0);
+  for (const xp of xPieces) {
+    for (const to of empty) {
+      board[to] = 'x'; board[xp] = null;
+      if (checkWinFor('x')) {
+        board[to] = null; board[xp] = 'x';
+        // Move one of my pieces to that target
+        const from = myPieces[Math.floor(Math.random() * myPieces.length)];
+        return [from, empty[Math.floor(Math.random() * empty.length)]];
+      }
+      board[to] = null; board[xp] = 'x';
+    }
+  }
+  // Random
+  const from = myPieces[Math.floor(Math.random() * myPieces.length)];
+  const to = empty[Math.floor(Math.random() * empty.length)];
+  return [from, to];
+}
+
+function checkWinFor(player) {
+  for (const [a,b,c] of WINS) {
+    if (board[a] === player && board[b] === player && board[c] === player) return true;
+  }
+  return false;
+}
+
+// Init
+buildGrid();
+</script>
+</body>
+</html>
